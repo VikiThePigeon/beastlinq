@@ -3,33 +3,51 @@ using System.Collections.Generic;
 
 class Program
 {
-    private static readonly Dictionary<string, Location> World = new Dictionary<string, Location>();
-    //метод створення світу приватний - ззовні недоступний
-    static void CreateWorld()//граф бтв
-    {
-        //places
-        World["City"] = new CityLocation("City");
-        World["Field"] = new Location("Field");
-        World["Forest"] = new Location("Forest");
-        World["Lake"] = new Location("Lake");
+    private const string SavePath = "save.txt";
 
-        World["City"].Connect(World["Field"]);
-        World["Field"].Connect(World["Forest"]);
-        World["Forest"].Connect(World["Lake"]);
-        World["Lake"].Connect(World["City"]);
-        //wild creatures
-        World["Field"].AddWild(new DarkCreature("Shorat", 25, 7, new AttackMove("Bite", 12), new AttackMove("Scratch", 8)));//shadow rat
-        World["Forest"].AddWild(new LightCreature("Mappy", 40, 10, new AttackMove("Slam", 15), new AttackMove("Light Beam", 10), new AttackMove("Bark", 5)));//light type dawg
-        World["Forest"].AddWild(new GrassCreature("Skalie", 35, 11, new AttackMove("Vine Whip", 10), new AttackMove("Seed Bomb", 12)));//grass lizord
-        World["Lake"].AddWild(new WaterCreature("Lumi", 38, 9, new AttackMove("Splash", 14), new HealMove("Healing slime", 10)));//fih
+    static void Main(string[] args)
+    {
+        Logger.Info("Game started");
+        try
+        {
+            IInputSource input = CreateInput(args);
+            Run(input);
+        }
+        catch (GameDataException ex)
+        {
+            Logger.Error("Game data error", ex);
+            Console.WriteLine("Error: " + ex.Message);
+            Environment.ExitCode = 1;
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("Unexpected error", ex);
+            Console.WriteLine("Unexpected error (details in " + Logger.FilePath + "): " + ex.Message);
+            Environment.ExitCode = 2;
+        }
+        Logger.Info("Game ended");
     }
-    //метод створення гравця
-    static void Main()
-    {
 
-        CreateWorld();
-        Player player = new Player("Evo", World["City"]);
-        player.AddCreature(new FireCreature("Flaminny", 45, 12, new AttackMove ("Tackle", 10), new AttackMove ("Ember", 20)));//fire snail
+    // "--input commands.txt" - команди з файлу, інакше з консолі
+    static IInputSource CreateInput(string[] args)
+    {
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (args[i] == "--input")
+            {
+                if (i + 1 >= args.Length)
+                    throw new GameDataException("--input needs a file name.");
+                return new FileInput(args[i + 1]);
+            }
+        }
+        return new ConsoleInput();
+    }
+
+    static void Run(IInputSource input)
+    {
+        GameWorld world = GameWorld.CreateDefault();
+        Player player = new Player("Evo", world.Start);
+        player.AddCreature(new FireCreature("Flaminny", 45, 12, new AttackMove("Tackle", 10), new AttackMove("Ember", 20)));//fire snail
 
         Console.WriteLine("Catch a creature!");
 
@@ -37,15 +55,25 @@ class Program
         {
             //гравець вибирає куди йти
             player.Current.Show();
-            Console.WriteLine("b - back");
-            Console.WriteLine("0 - exit");
-            //гравець вводить вибір
-            string input = Console.ReadLine();
-            if (input == "0")
+            Console.WriteLine("b - back, s - save, l - load, 0 - exit");
+            string cmd = input.ReadLine();
+
+            if (cmd == null || cmd == "0")
             {
+                Logger.Info("Player exited");
                 return;
             }
-            if (input == "b")
+            if (cmd == "s")
+            {
+                TrySave(player);
+                continue;
+            }
+            if (cmd == "l")
+            {
+                player = TryLoad(player, world);
+                continue;
+            }
+            if (cmd == "b")
             {
                 if (!player.GoBack())
                 {
@@ -53,27 +81,28 @@ class Program
                     continue;
                 }
             }
-            //інвалід ввід
             else
             {
                 int n;
-                if (!int.TryParse(input, out n) || n < 1 || n > player.Current.Neighbours.Count)
+                if (!int.TryParse(cmd, out n) || n < 1 || n > player.Current.Neighbours.Count)
                 {
                     Console.WriteLine("Invalid choice.");
+                    Logger.Warn("Invalid menu choice: " + cmd);
                     continue;
                 }
                 player.MoveTo(player.Current.Neighbours[n - 1]);
             }
             //поліморфізм: у місті лікує, в інших локаціях нічого не робить
             player.Current.OnEnter(player);
-            //гравець зустрічає дикого крітера
+
+            //гравець зустрічає дикого
             Creature wild = player.Current.GetWild();
             if (wild != null)
             {
-                Battle battle = new Battle(player, wild);
+                Battle battle = new Battle(player, wild, input);
                 battle.Start();
 
-                //додати дикого крітера до парті гравця, якщо він не в парті
+                //не піймали - вертається в чергу, інакше вони закінчаться
                 if (!battle.Caught)
                 {
                     wild.Heal();
@@ -82,10 +111,40 @@ class Program
                 if (player.AllDead())
                 {
                     Console.WriteLine("All your creatures have fainted. You are back in the city.");
-                    player.Respawn(World["City"]);
+                    player.Respawn(world.Start);
                 }
             }
         }
         Console.WriteLine("You won! You have 3 creatures.");
+        Logger.Info("Player won the game");
+    }
+
+    // помилки збереження/завантаження не завершують гру, а лише показуються гравцеві
+    static void TrySave(Player player)
+    {
+        try
+        {
+            SaveManager.Save(player, SavePath);
+            Console.WriteLine("Game saved.");
+        }
+        catch (GameDataException ex)
+        {
+            Console.WriteLine("Save failed: " + ex.Message);
+        }
+    }
+
+    static Player TryLoad(Player current, GameWorld world)
+    {
+        try
+        {
+            Player loaded = SaveManager.Load(SavePath, world);
+            Console.WriteLine("Game loaded.");
+            return loaded;
+        }
+        catch (GameDataException ex)
+        {
+            Console.WriteLine("Load failed: " + ex.Message);
+            return current;
+        }
     }
 }

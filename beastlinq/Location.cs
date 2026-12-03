@@ -9,7 +9,7 @@ public class Location : IShowable
     private readonly Queue<Creature> Wild = new Queue<Creature>();
     public IReadOnlyList<Location> Neighbours
     {
-        get { return neighbours; }
+        get { return neighbours.AsReadOnly(); }
     }
     public Location(string name)
     {

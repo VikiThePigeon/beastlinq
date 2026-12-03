@@ -18,7 +18,9 @@ public class AttackMove : Move
         double mult = user.GetMultiplier(target.Element);
         int dmg = (int)(GetDamage(user.Attack) * mult);
         target.TakeDamage(dmg);
-        Console.WriteLine(user.Name + " used " + Name + " on " + target.Name + " for " + dmg + " damage!");
+        string text = user.Name + " used " + Name + " on " + target.Name + " for " + dmg + " damage!";
+        Console.WriteLine(text);
+        Logger.Info(text);
         //тут ми перевіряємо множник ефективності атаки
         if (mult > 1)
         {

@@ -13,7 +13,7 @@ public abstract class Creature : IDamageable, IHealable, IShowable
     private readonly List<Move> moves = new List<Move>();
     public IReadOnlyList<Move> Moves
     {
-        get { return moves; }
+        get { return moves.AsReadOnly(); }
     }
 
     public bool IsDead
