@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 
-public class Player
+class Player
 {
     //стартові стати(лока імя) інкапсуляція шоб не можна було змінювати локацію ззовні і монстра теж
     public string Name { get; private set; }
@@ -31,9 +31,9 @@ public class Player
     //перший крітер
     public Creature GetActive()
     {
-        foreach (Creature c in party)
+        foreach (Creature c in Party)
         {
-            if (!c.IsDead)
+            if (!c.IsDead())
                 return c;
         }
         return null;
@@ -46,22 +46,20 @@ public class Player
     //хілка
     public void HealAll()
     {
-        foreach (IHealable c in party)
+        foreach (Creature c in Party)
         {
             c.Heal();
         }
     }
-    //метод передвіженія
     public void MoveTo(Location next)
     {
         history.Push(Current);
         Logger.Info(Name + " moved from " + Current.Name + " to " + next.Name);
         Current = next;
     }
-    //метод повернення
     public bool GoBack()
     {
-        if (history.Count > 0)
+        if (History.Count > 0)
         {
             Current = history.Pop();
             Logger.Info(Name + " went back to " + Current.Name);

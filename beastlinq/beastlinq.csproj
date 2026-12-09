@@ -43,7 +43,6 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="AttackMove.cs" />
     <Compile Include="Battle.cs" />
     <Compile Include="CityLocation.cs" />
     <Compile Include="ConsoleInput.cs" />
