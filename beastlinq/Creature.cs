@@ -3,12 +3,17 @@ using System.Collections.Generic;
 
 class Creature
 {
-    //стат крітера
-    public string Name { get; set; }
-    public int HP { get; set; }
-    public int MaxHP { get; set; }
-    public int Attack { get; set; }
-    public List<Move> Moves { get; set; }
+    //Інкапсуляція: ззовні всі властивості лише для читання, змінюються тільки через методи самого класу (TakeDamage, Heal, Restore)
+    public string Name { get; private set; }
+    public int HP { get; private set; }
+    public int MaxHP { get; private set; }
+    public int Attack { get; private set; }
+    //список мувів крітера, який не можна змінювати ззовні
+    private readonly List<Move> moves = new List<Move>();
+    public IReadOnlyList<Move> Moves
+    {
+        get { return moves.AsReadOnly(); }
+    }
 
     //конструктор
     public Creature(string name, int hp, int attack, params Move[] moves)

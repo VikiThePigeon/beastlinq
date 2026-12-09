@@ -4,9 +4,13 @@ using System.Collections.Generic;
 class Location
 {
     //стати локацій
-    public string Name { get; set; }
-    public List<Location> Neighbours = new List<Location>();
-    public Queue<Creature> Wild = new Queue<Creature>();
+    public string Name { get; private set; }
+    private readonly List<Location> neighbours = new List<Location>();
+    private readonly Queue<Creature> Wild = new Queue<Creature>();
+    public IReadOnlyList<Location> Neighbours
+    {
+        get { return neighbours.AsReadOnly(); }
+    }
     public Location(string name)
     {
         Name = name;
