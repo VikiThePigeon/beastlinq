@@ -11,7 +11,9 @@ public class HealMove : Move
     {
         // HP напряму не чіпаємо (воно закрите) - просимо істоту відновити себе
         user.Restore(Power);
-        Console.WriteLine(user.Name + " used " + Name + " and restored " + Power + " HP!");
+        string text = user.Name + " used " + Name + " and restored " + Power + " HP!";
+        Console.WriteLine(text);
+        Logger.Info(text);
     }
 
     public override void Show()

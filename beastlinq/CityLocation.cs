@@ -9,5 +9,6 @@ public class CityLocation : Location
     {
         player.HealAll();
         Console.WriteLine("Creatures healed.");
+        Logger.Info("Party healed in " + Name);
     }
 }

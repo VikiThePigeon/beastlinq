@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Beastlinq.Test/Beastlinq.Test.csproj" />
+  <Project Path="beastlinq/beastlinq.csproj" />
+</Solution>
