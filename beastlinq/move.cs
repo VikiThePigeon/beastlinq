@@ -1,27 +1,25 @@
 ﻿using System;
 using System.Collections.Generic;
 
-//абстрактний клас мува наслідники будуть атаки і хілки а ще тільки вони будуть реалізовувати метод юз
-public abstract class Move : IShowable
+public class Move
 {
-    //можна прочитати ззовні але змінити лише в самому класі
-    public string Name { get; private set; }
-    public int Power { get; private set; }
-    public Move(string name, int power)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-            throw new ArgumentException("Назва ходу не може бути порожньою.");
-        if (power < 0)
-            throw new ArgumentException("Сила ходу не може бути від'ємною.");
+    //стати мувів
+   public string Name { get; set; }
+   public int Power { get; set; }
+   public Move(string name, int power )
+   {
         Name = name;
         Power = power;
-    }
-    //метод абстрактний: реалізації тут немає, кожен наслідник зобов'язаний написати свою
-    public abstract void Use(Creature user, Creature target);
-
-    public virtual void Show()
+   }
+    //метод отримання дамага формула
+    public int GetDamage(int damageAmount)
     {
-        Console.WriteLine(Name + " (strength: " + Power + ")");
+        return Power + damageAmount/2;
+    }
+    //метод показу
+    public void ShowMove()
+    {
+        Console.WriteLine(Name + "(Strenght: " + Power + ")");
     }
 
 }
