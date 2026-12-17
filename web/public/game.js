@@ -37,7 +37,6 @@ function groundOf(ch, x, y) {            // шар 1: земля
 function objectOf(ch, x, y) {            // шар 2: об'єкти зверху землі → [файл, анімований?]
   if (ch === 'g') return ['tiles/tall_grass_field', true];
   if (ch === 'f') return ['tiles/tall_grass_forest', true];
-  if (ch === 'l') return ['tiles/tall_grass_lake', true];
   if (ch === '#' && !inForest(x, y)) return ['tiles/tree', false];
   return null;
 }
@@ -84,10 +83,10 @@ function trackFx(prev) {                        // ефекти ударів: п
   const b = S.battle; if (!b) return;
   const now = performance.now(), en = b.enemy, me = activeC(), pb = prev && prev.battle;
   if (!pb) { disp.en = en.hp; disp.me = me.hp; return; }
-  if (en.hp < pb.enemy.hp) { fx.enemyHit = now; fx.pops.push({ side: 'en', text: '-' + (pb.enemy.hp - en.hp), t0: now }); }
+  if (en.hp < pb.enemy.hp) { fx.enemyHit = now + 250; fx.pops.push({ side: 'en', text: '-' + (pb.enemy.hp - en.hp), t0: now + 250 }); }   // після випаду
   const pi = activeIdx(prev), mi = activeIdx(S);
   if (pi !== mi) disp.me = me.hp;
-  else if (me.hp < prev.party[pi].hp) { fx.meHit = now; fx.pops.push({ side: 'me', text: '-' + (prev.party[pi].hp - me.hp), t0: now }); }
+  else if (me.hp < prev.party[pi].hp) { fx.meHit = now + 600; fx.pops.push({ side: 'me', text: '-' + (prev.party[pi].hp - me.hp), t0: now + 600 }); }   // ворог б'є після мене
 }
 
 /* ================= ВВІД ================= */
@@ -135,8 +134,8 @@ if (sid) { $('cont').classList.remove('hide'); $('cont').onclick = () => call('l
 // Інтро: друкарська машинка
 const LINES = [
   'Ласкаво просимо у світ Beastlinq!',
-  'Тут живуть дивовижні істоти. Їх можна зустріти у високій траві — у полі, лісі й біля озера.',
-  "Я — професор Пір'їна. Голуби все помічають, тож я знаю про кожну істоту в цих краях.",
+  'Тут живуть дивовижні істоти. Їх можна зустріти у високій траві в полі й лісі, а ще — у воді озера.',
+  "Я — професор. В мене є вірний ассистент який все помічає, тож я знаю про кожну істоту в цих краях.",
   'Упіймай трьох істот — і твоя мандрівка почнеться по-справжньому!',
   'Але спершу скажи мені, хто ти такий?',
 ];
@@ -192,7 +191,7 @@ function drawWorld(now) {
   const tx = Math.round(pos.x), ty = Math.round(pos.y), o = objectOf((map[ty] || '')[tx], tx, ty);                       // 4) трава закриває ноги
   if (o && o[1]) { const i = img(o[0]); if (ready(i)) ctx.drawImage(i, grassFrame(now, tx, ty) * 64, 26, 64, 38, px, py + 26, 64, 38); }
 }
-const shake = (t0, now) => { const d = now - t0; return d < 400 ? Math.round(Math.sin(d / 25) * 10 * (1 - d / 400)) : 0; };
+const shake = (t0, now) => { const d = now - t0; return d >= 0 && d < 400 ? Math.round(Math.sin(d / 25) * 10 * (1 - d / 400)) : 0; };
 function hpBar(c, shown, x, y) {
   const s = HP_SCALE, r = Math.max(0, shown / c.max);
   ctx.fillStyle = r > .5 ? '#6cd464' : r > .25 ? '#f0c53c' : '#e8453c';
@@ -210,18 +209,20 @@ function drawBattle(now) {
   // ворог: вид спереду, листок standing, idle по колу
   const sp = `creatures/${en.id}/standing`, n = framesOf(sp), K = BEAST_SCALE;
   frame(sp, Math.floor(now / 160) % n, 0, enI.x + ellipse.x - 31 * K + shake(fx.enemyHit, now), enI.y + ellipse.y - 58 * K, K);
-  // мій звір: вид ззаду; рядок 0 = idle, рядок 1 = атака (грає раз після кліку на Attack)
+  // мій звір: вид ззаду. fight_stand = очікування; fight_anim: рядок 0 = випад (мій удар), рядок 1 = отримання шкоди
   if (me) {
-    const atk = now - fx.atk, attacking = atk < 500, col = attacking ? Math.floor(atk / 100) % 5 : Math.floor(now / 160) % 5;
-    const lunge = attacking ? Math.round(Math.sin(atk / 500 * Math.PI) * 40) : 0;
-    frame(`creatures/${me.id}/fight_anim`, col, attacking ? 1 : 0, meI.x + ellipse.x - 33 * K + shake(fx.meHit, now) + lunge, meI.y + ellipse.y - 60 * K, K);
+    const atk = now - fx.atk, hurt = now - fx.meHit, mx = meI.x + ellipse.x - 33 * K, my = meI.y + ellipse.y - 60 * K;
+    if (hurt >= 0 && hurt < 500) frame(`creatures/${me.id}/fight_anim`, Math.floor(hurt / 100) % 5, 1, mx, my, K);
+    else if (atk >= 0 && atk < 500) frame(`creatures/${me.id}/fight_anim`, Math.floor(atk / 100) % 5, 0, mx + Math.round(Math.sin(atk / 500 * Math.PI) * 40), my, K);
+    else frame(`creatures/${me.id}/fight_stand`, 0, 0, mx, my, K);
   }
   disp.en += Math.sign(en.hp - disp.en) * Math.min(Math.abs(en.hp - disp.en), 0.6); if (me) disp.me += Math.sign(me.hp - disp.me) * Math.min(Math.abs(me.hp - disp.me), 0.6);
   hpBar(en, disp.en, 30, 20); if (me) hpBar(me, disp.me, cv.width - 256 * HP_SCALE - 30, 420);
   fx.pops = fx.pops.filter(p => now - p.t0 < 900);                                           // спливаючі числа шкоди
-  fx.pops.forEach(p => { const t = (now - p.t0) / 900, ex = p.side === 'en', x = ex ? enI.x + ellipse.x : meI.x + ellipse.x, y = (ex ? 150 : 320) - t * 40;
-    const d = img('ui/dmg_dialogue'); if (ready(d)) ctx.drawImage(d, x - 32, y - 32);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 18px "Courier New",monospace'; ctx.textAlign = 'center'; ctx.fillText(p.text, x, y + 6); ctx.textAlign = 'left'; });
+  fx.pops.forEach(p => { const t = (now - p.t0) / 900; if (t < 0) return;
+    const ex = p.side === 'en', x = ex ? enI.x + ellipse.x : meI.x + ellipse.x, y = (ex ? 160 : 330) - t * 40;
+    ctx.font = 'bold 32px "Courier New",monospace'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#201c1b'; ctx.lineJoin = 'round';
+    ctx.strokeText(p.text, x, y); ctx.fillStyle = '#ff6a4d'; ctx.fillText(p.text, x, y); ctx.textAlign = 'left'; });
 }
 let last = performance.now();
 function loop(now) {
